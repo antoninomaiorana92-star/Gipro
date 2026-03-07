@@ -1274,7 +1274,7 @@
                     <button class="category-btn" onclick="Warehouse.filterCategory('Tubazioni')">Tubazioni</button>
                     <button class="category-btn" onclick="Warehouse.filterCategory('Gas Refrigeranti')">Gas</button>
                     <button class="category-btn" onclick="Warehouse.filterCategory('Componenti Elettrici')">Elettrici</button>
-                    <button class="category-btn" onclick="Warehouse.filterCategory('Ricambi Climatizzatori')">Clima</option>
+                    <button class="category-btn" onclick="Warehouse.filterCategory('Ricambi Climatizzatori')">Clima</button>
                     <button class="category-btn" onclick="Warehouse.filterCategory('Ricambi Caldaie')">Caldaie</button>
                 </div>
                 <div class="flex-between mb-2">
@@ -2778,7 +2778,7 @@
         }
     };
 
-    // ========== PDF GENERATOR ==========
+        // ========== PDF GENERATOR ==========
     const PDF = {
         generate: (data) => {
             const { jsPDF } = window.jspdf; const doc = new jsPDF(); let y = 20; const left = 14; const pageWidth = doc.internal.pageSize.getWidth(); const contentWidth = pageWidth - (left * 2);
@@ -2840,6 +2840,8 @@
             const techLabels = { 'tech_imp_type': 'Tipologia', 'tech_drain': 'Condensa', 'tech_pipe_length': 'Tubi (m)', 'tech_height_diff': 'Dislivello (m)', 'tech_filters': 'Filtri', 'tech_press_low': 'Press. Bassa', 'tech_press_high': 'Press. Alta', 'tech_temp': 'Temp (°C)', 'tech_voltage': 'Tensione (V)', 'tech_gas_type': 'Gas', 'tech_gas_qty': 'Qty Gas', 'tech_error': 'Errore', 'tech_co': 'CO (ppm)', 'tech_efficiency': 'Rendimento' };
             const techDataFiltered = Object.entries(data.intervention.techData).filter(([k, v]) => v);
             if (techDataFiltered.length > 0) { if (y > 240) { doc.addPage(); y = 20; } doc.setFillColor(241, 245, 249); doc.roundedRect(left, y, contentWidth, 20, 2, 2, 'F'); y += 4; let items = techDataFiltered.map(([key, val]) => ({ label: techLabels[key] || key.replace('tech_', ''), value: val })); let currentX = left + 4; doc.setFontSize(8); items.forEach((item) => { if (currentX > left + 150) { currentX = left + 4; y += 8; } doc.setTextColor(...gray); doc.text(item.label + ':', currentX, y); doc.setTextColor(...dark); doc.text(Utils.sanitize(item.value), currentX + 30, y); currentX += 60; }); y += 14; }
+            
+            // --- INIZIO CORREZIONE TABELLA MACCHINE ---
             if (data.machines.length > 0) { 
                 drawSectionHeader('Macchine / Impianti'); 
                 data.machines.forEach((m) => { 
@@ -2849,14 +2851,18 @@
                     y += 6; 
                     doc.autoTable({ 
                         startY: y, 
-                        head: [['Marca', 'Modello', 'Matr. Int', 'Matr. Est', 'Gas', 'Qty(gr)']], 
+                        head: [['Marca', 'Modello', 'Matr. Int', 'Matr. Est', 'Gas', 'Qty(gr)', 'GWP', 'CO2(kg)', 'BTU', 'Stanza']], 
                         body: [[ 
-                            Utils.sanitize(m.brand), 
-                            Utils.sanitize(m.model), 
+                            Utils.sanitize(m.brand) || '-', 
+                            Utils.sanitize(m.model) || '-', 
                             m.sn_int || '-', 
                             m.sn_out || '-', 
                             m.gas || '-', 
-                            m.gas_qty || '-'
+                            m.gas_qty || '-',
+                            m.gwp || '-',      // Corretto: allineato con head
+                            m.co2 || '-',      // Corretto: allineato con head (nel form è m.co2)
+                            m.btu || '-',      // Corretto: allineato con head
+                            m.room || '-'      // Corretto: allineato con head
                         ]], 
                         theme: 'grid', 
                         headStyles: { fillColor: dark, fontSize: 7, textColor: 255, fontStyle: 'bold' }, 
@@ -2866,12 +2872,19 @@
                     y = doc.lastAutoTable.finalY + 10;
                 }); 
             }
-            if (data.materials.length > 0) { drawSectionHeader('Materiali Utilizzati'); doc.autoTable({ startY: y, head: [['Descrizione', 'Q.tà', 'Prezzo', 'Totale']], body: data.materials.map(m => [ Utils.sanitize(m.desc), m.qta, `€ ${m.price.toFixed(2)}`, `€ ${m.total.toFixed(2)}` ]), theme: 'grid', headStyles: { fillColor: primary, fontSize: 9, textColor: 255 }, styles: { fontSize: 9, cellPadding: 3 }, margin: { left: left } }); y = doc.lastAutoTable.finalY + 5; doc.setFillColor(16, 185, 129); doc.roundedRect(pageWidth - left - 60, y, 60, 12, 2, 2, 'F'); doc.setTextColor(255); doc.setFontSize(12); doc.setFont('helvetica', 'bold'); doc.text(`TOTALE: € ${data.total}`, pageWidth - left - 30, y + 8, { align: 'center' }); y += 20; }
+            // --- FINE CORREZIONE TABELLA MACCHINE ---
+            
+            if (data.materials.length > 0) { drawSectionHeader('Materiali Utilizzati'); doc.autoTable({ startY: y, head: [['Descrizione', 'Q.tà', 'Prezzo', 'Totale']], body: data.materials.map(m => [ Utils.sanitize(m.desc), m.qta, `€ ${m.price.toFixed(2)}`, `€ ${m.total.toFixed(2)}` ]), theme: 'grid', headStyles: { fillColor: primary, fontSize: 9, textColor: 255 }, styles: { fontSize: 9, cellPadding: 3 }, margin: { left: left } }); y = doc.lastAutoTable.finalY + 5; doc.setFillColor(16, 185, 129); doc.roundedRect(pageWidth - left - 60, y, 60, 12, 2, 2, 'F'); doc.setTextColor(255); doc.setFontSize(12); doc.setFont('helvetica', 'bold'); 
+            // Correzione: assicuriamoci che il totale sia formattato come numero
+            const totalVal = parseFloat(data.total || 0).toFixed(2);
+            doc.text(`TOTALE: € ${totalVal}`, pageWidth - left - 30, y + 8, { align: 'center' }); y += 20; }
+            
             drawSectionHeader('Firme'); const sigWidth = 80; const sigHeight = 35; if (y > 230) { doc.addPage(); y = 20; } const sigY = y;
             doc.setDrawColor(...gray); doc.setLineWidth(0.5); doc.setFillColor(...lightGray); doc.roundedRect(left, sigY, sigWidth, sigHeight, 2, 2, 'FD'); doc.setFontSize(8); doc.setTextColor(...gray); doc.text('Firma Cliente', left + sigWidth/2, sigY + sigHeight + 5, {align: 'center'});
             if (data.signatures.client) { try { doc.addImage(data.signatures.client, 'PNG', left + 5, sigY + 5, sigWidth - 10, sigHeight - 10); } catch(e) {} }
             const techSigX = left + sigWidth + 20; doc.roundedRect(techSigX, sigY, sigWidth, sigHeight, 2, 2, 'FD'); doc.text('Firma Operatore', techSigX + sigWidth/2, sigY + sigHeight + 5, {align: 'center'});
             if (data.signatures.tech) { try { doc.addImage(data.signatures.tech, 'PNG', techSigX + 5, sigY + 5, sigWidth - 10, sigHeight - 10); } catch(e) {} }
+            
             const filename = `Intervento_${Utils.sanitize(data.client.nome).replace(/\s+/g, '_')}_${data.client.date}.pdf`; doc.save(filename); UI.showToast('PDF scaricato', 'success');
         }
     };
