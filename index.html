@@ -828,16 +828,27 @@
         </div>
     </div>
 
-    <!-- MODAL: DETTAGLIO COMMESSA ASSEGNATA -->
+        <!-- MODAL: DETTAGLIO COMMESSA ASSEGNATA -->
     <div id="assignmentModal" class="modal-overlay">
         <div class="modal" style="max-width: 550px;">
             <div style="background: var(--warning); margin: -35px -35px 20px -35px; padding: 20px 35px; border-radius: var(--radius) var(--radius) 0 0;">
-                <h3 style="color: #1e293b; margin:0; text-align:left;"><i class="fas fa-clipboard-list me-2"></i>Commessa Assegnata</h3>
+                <h3 style="color: #1e293b; margin:0; text-align:left;"><i class="fas fa-clipboard-list me-2"></i>Dettaglio Commessa</h3>
             </div>
             
             <input type="hidden" id="assignment_id">
             
-            <div style="text-align: left;">
+            <!-- CAMPI MODIFICA (Nascosti di default) -->
+            <div id="assignEditFields" class="hidden" style="margin-bottom: 20px; background: var(--bg-body); padding: 15px; border-radius: 8px;">
+                <div class="form-grid">
+                    <div class="form-group"><label>Data</label><input type="date" id="assign_edit_date"></div>
+                    <div class="form-group"><label>Ora</label><input type="time" id="assign_edit_time"></div>
+                    <div class="form-group" style="grid-column: 1/-1;"><label>Assegna a</label><select id="assign_edit_operator"></select></div>
+                    <div class="form-group" style="grid-column: 1/-1;"><label>Note</label><textarea id="assign_edit_notes" rows="2"></textarea></div>
+                </div>
+            </div>
+
+            <!-- VISIONE DATI (Visibile di default) -->
+            <div style="text-align: left;" id="assignViewFields">
                 <div style="margin-bottom: 15px;">
                     <label style="font-size:0.8rem; color:var(--text-secondary);">Cliente</label>
                     <h4 style="margin:0; color:var(--text-primary);" id="assign_client_name">-</h4>
@@ -858,19 +869,35 @@
                 </div>
 
                 <div style="margin-bottom: 15px;">
-                    <label style="font-size:0.8rem; color:var(--text-secondary);">Tipo Intervento</label>
-                    <p style="margin:0; color:var(--primary); font-weight:700;" id="assign_type">-</p>
+                    <label style="font-size:0.8rem; color:var(--text-secondary);">Data e Ora Intervento</label>
+                    <p style="margin:0; color:var(--primary); font-weight:700;" id="assign_datetime">-</p>
                 </div>
 
                 <div style="margin-bottom: 15px;">
-                    <label style="font-size:0.8rem; color:var(--text-secondary);">Pagamento / Note Admin</label>
+                    <label style="font-size:0.8rem; color:var(--text-secondary);">Tipo Intervento</label>
+                    <p style="margin:0; color:var(--text-primary); font-weight:700;" id="assign_type">-</p>
+                </div>
+
+                <div style="margin-bottom: 15px;">
+                    <label style="font-size:0.8rem; color:var(--text-secondary);">Note / Pagamento</label>
                     <p style="margin:0; color:var(--text-primary); background:var(--bg-body); padding:10px; border-radius:6px;" id="assign_notes">-</p>
                 </div>
             </div>
 
             <div class="modal-actions row" style="margin-top: 25px;">
-                <button class="btn btn-success" onclick="App.acceptAssignment()"><i class="fas fa-play me-1"></i> Procedi con l'Intervento</button>
-                <button class="btn btn-outline" onclick="UI.closeModal('assignmentModal')">Chiudi</button>
+                <!-- Pulsanti visibili solo se NON in modalità modifica -->
+                <div id="assignActionsDefault" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                    <button class="btn btn-success" onclick="App.acceptAssignment()"><i class="fas fa-play me-1"></i> Procedi</button>
+                    <button class="btn btn-outline admin-only" onclick="App.toggleAssignmentEditMode()"><i class="fas fa-edit me-1"></i> Modifica</button>
+                    <button class="btn btn-danger admin-only" onclick="App.deleteAssignment()"><i class="fas fa-trash me-1"></i> Elimina</button>
+                    <button class="btn btn-secondary" onclick="UI.closeModal('assignmentModal')">Chiudi</button>
+                </div>
+                
+                <!-- Pulsanti visibili SOLO in modalità modifica -->
+                <div id="assignActionsEdit" class="hidden" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                    <button class="btn btn-warning" onclick="App.saveAssignmentChanges()"><i class="fas fa-save me-1"></i> Salva Modifiche</button>
+                    <button class="btn btn-secondary" onclick="App.toggleAssignmentEditMode(false)">Annulla</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1246,7 +1273,7 @@
                     <button class="btn btn-primary" onclick="App.goToDashboard()">Torna alla Home</button>
                 </div>
                 <input type="text" id="searchHistory" placeholder="Cerca cliente..." onkeyup="HistoryManager.render()" style="margin-bottom:20px; padding:14px 18px; border-radius:30px; width:100%; max-width:350px;">
-                <div class="table-responsive"><table><thead><tr><th>Data</th><th>Cliente</th><th>Cat</th><th>Tipo</th><th>Importo</th><th>Autore</th><th>Azioni</th></tr></thead><tbody id="historyBody"></tbody></table></div>
+                <div class="table-responsive"><table><thead><tr><th>Data Int.</th><th>Ora</th><th>Cliente</th><th>Cat</th><th>Tipo</th><th>Importo</th><th>Autore</th><th>Azioni</th></tr></thead><tbody id="historyBody"></tbody></table></div>e</th><th>Azioni</th></tr></thead><tbody id="historyBody"></tbody></table></div>
             </div>
         </div>
     </div>
@@ -1332,7 +1359,7 @@
         <iframe id="mainExternalFrame" class="external-iframe" src=""></iframe>
     </div>
 
-    <script>
+        <script>
         // ========== FIREBASE CONFIGURATION ==========
         const firebaseConfig = {
             apiKey: "AIzaSyDbKtru1AyoexRXuWybXA_nh7pPmzR1WjI",
@@ -1587,10 +1614,21 @@
                 const item = Store.getById(id);
                 if(!item) return;
 
+                // Reset modalità modifica
+                App.toggleAssignmentEditMode(false);
+                
                 Utils.id('assignment_id').value = id;
+                
+                // Popola campi visione
                 Utils.id('assign_client_name').innerText = item.client.nome;
                 Utils.id('assign_address').innerText = item.client.indirizzo || 'N/D';
                 
+                const fullDate = item.client.dataIntervento || item.client.date || 'N/D';
+                Utils.id('assign_datetime').innerText = fullDate;
+                Utils.id('assign_type').innerText = item.intervention.tipo_label || 'N/D';
+                Utils.id('assign_notes').innerText = item.intervention.note || 'Nessuna nota';
+
+                // Link Telefono
                 const telLink = Utils.id('assign_tel_link');
                 const telText = Utils.id('assign_tel_text');
                 if(item.client.tel) {
@@ -1601,6 +1639,7 @@
                     telText.innerText = 'N/D';
                 }
 
+                // Link Mappe
                 const mapsLink = Utils.id('assign_maps_link');
                 if(item.client.indirizzo) {
                     mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.client.indirizzo)}`;
@@ -1608,11 +1647,36 @@
                     mapsLink.href = '#';
                 }
 
-                Utils.id('assign_type').innerText = item.intervention.tipo_label || 'N/D';
-                Utils.id('assign_notes').innerText = item.intervention.note || 'Nessuna nota';
+                // Popola campi modifica (nascosti)
+                if(item.client.date) {
+                    Utils.id('assign_edit_date').value = item.client.date;
+                } else {
+                    Utils.id('assign_edit_date').value = Utils.today();
+                }
+                
+                let time = '09:00';
+                if(item.client.dataIntervento && item.client.dataIntervento.includes('ore')) {
+                    const parts = item.client.dataIntervento.split('ore');
+                    if(parts[1]) time = parts[1].trim();
+                }
+                Utils.id('assign_edit_time').value = time;
+                
+                Utils.id('assign_edit_notes').value = item.intervention.note || '';
+
+                // Popola select operatori
+                const selectOp = Utils.id('assign_edit_operator');
+                selectOp.innerHTML = '';
+                const users = Store.getUsers();
+                if (!users.find(u => u.username === 'admin')) users.push({ username: 'admin', role: 'admin' });
+                
+                users.forEach(u => {
+                    const selected = u.username === item.assignedTo ? 'selected' : '';
+                    selectOp.innerHTML += `<option value="${u.username}" ${selected}>${u.username} (${u.role === 'admin' ? 'Admin' : 'Operatore'})</option>`;
+                });
 
                 UI.openModal('assignmentModal');
             },
+            
             acceptAssignment: () => {
                 const id = Utils.id('assignment_id').value;
                 UI.closeModal('assignmentModal');
@@ -1620,6 +1684,73 @@
                 App.loadEdit(id); 
                 
                 UI.showToast('Compila i dati tecnici e firma per chiudere la commessa', 'info');
+            },
+
+            toggleAssignmentEditMode: (enable) => {
+                const editFields = Utils.id('assignEditFields');
+                const viewFields = Utils.id('assignViewFields');
+                const actionsDefault = Utils.id('assignActionsDefault');
+                const actionsEdit = Utils.id('assignActionsEdit');
+
+                if(enable === undefined) enable = editFields.classList.contains('hidden');
+
+                if(enable) {
+                    editFields.classList.remove('hidden');
+                    viewFields.classList.add('hidden');
+                    actionsDefault.classList.add('hidden');
+                    actionsEdit.classList.remove('hidden');
+                } else {
+                    editFields.classList.add('hidden');
+                    viewFields.classList.remove('hidden');
+                    actionsDefault.classList.remove('hidden');
+                    actionsEdit.classList.add('hidden');
+                }
+            },
+
+            saveAssignmentChanges: () => {
+                const id = Utils.id('assignment_id').value;
+                const item = Store.getById(id);
+                if(!item) return;
+
+                const newDate = Utils.id('assign_edit_date').value;
+                const newTime = Utils.id('assign_edit_time').value;
+                const newOperator = Utils.id('assign_edit_operator').value;
+                const newNotes = Utils.id('assign_edit_notes').value;
+
+                // Formattazione data
+                const dateParts = newDate.split('-');
+                const formattedDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
+
+                const updatedData = {
+                    assignedTo: newOperator,
+                    'client.date': newDate,
+                    'client.dataIntervento': formattedDate + (newTime ? ` ore ${newTime}` : ''),
+                    'intervention.note': newNotes
+                };
+
+                if(db) {
+                    db.collection("interventions").doc(id).update(updatedData).then(() => {
+                        UI.showToast('Commessa aggiornata', 'success');
+                        Store.addLog(`Commessa ${id} modificata da Admin`);
+                        App.toggleAssignmentEditMode(false);
+                        // Aggiorna vista
+                        Utils.id('assign_datetime').innerText = formattedDate + (newTime ? ` ore ${newTime}` : '');
+                        Utils.id('assign_notes').innerText = newNotes;
+                    }).catch(err => {
+                        console.error(err);
+                        UI.showToast('Errore aggiornamento', 'error');
+                    });
+                }
+            },
+
+            deleteAssignment: () => {
+                const id = Utils.id('assignment_id').value;
+                UI.confirm('Elimina Commessa', 'Sei sicuro di voler eliminare questa commessa?', () => {
+                    Store.delete(id);
+                    UI.closeModal('assignmentModal');
+                    UI.showToast('Commessa eliminata', 'info');
+                    Store.addLog(`Commessa ${id} eliminata da Admin`);
+                });
             }
         };
         
@@ -2467,16 +2598,28 @@
         exportAllData: () => { const backup = { interventions: Store.localInterventions, warehouse: Store.localWarehouse, users: Store.localUsers, logs: Store.localLogs, materialHistory: Store.localMaterialHistory, messages: Store.localMessages, domicileTickets: Store.localDomicileTickets, exportDate: new Date().toISOString() }; const blob = new Blob([JSON.stringify(backup, null, 2)], {type: 'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `backup_completo_gipro_${new Date().toISOString().split('T')[0]}.json`; a.click(); URL.revokeObjectURL(url); UI.showToast('Backup completato', 'success'); },
 
         // --- FUNZIONI COMMESSA (ASSEGNAZIONE) ---
-        openAssignmentModal: () => {
+                openAssignmentModal: () => {
             const currentName = Utils.id('c_nome').value;
             const currentAddress = Utils.id('c_indirizzo').value;
             const currentPhone = Utils.id('c_tel').value;
 
-            const users = Store.getUsers().filter(u => u.role !== 'admin');
+            // MODIFICA: Rimuovo il filtro per ruolo per includere anche gli admin
+            const users = Store.getUsers(); 
+            
+            // Aggiungo anche l'admin master se non è nella lista utenti (per sicurezza)
+            if (!users.find(u => u.username === 'admin')) {
+                users.push({ username: 'admin', role: 'admin' });
+            }
+
             if(users.length === 0) {
                 UI.showToast('Nessun operatore disponibile', 'error');
                 return;
             }
+
+            // Prendo la data di oggi come default
+            const today = Utils.today();
+            // Orario di default
+            const defaultTime = '09:00';
 
             const modalContent = `
                 <div class="modal-overlay" id="createCommessaModal" style="display:flex; z-index: 100001;">
@@ -2484,24 +2627,38 @@
                         <h3 style="color:var(--warning); margin-top:0;">Crea Commessa Operatore</h3>
                         <p style="font-size:0.9rem; color:var(--text-secondary);">I dati attuali del cliente verranno usati per la commessa.</p>
                         
-                        <div class="form-group"><label>Cliente</label><input type="text" id="comm_client" value="${currentName}"></div>
-                        <div class="form-group"><label>Indirizzo</label><input type="text" id="comm_address" value="${currentAddress}"></div>
-                        <div class="form-group"><label>Telefono</label><input type="text" id="comm_phone" value="${currentPhone}"></div>
-                        <div class="form-group">
-                            <label>Assegna a Operatore *</label>
-                            <select id="comm_operator">
-                                ${users.map(u => `<option value="${u.username}">${u.username}</option>`).join('')}
-                            </select>
+                        <div class="form-grid">
+                            <div class="form-group"><label>Cliente</label><input type="text" id="comm_client" value="${currentName}"></div>
+                            <div class="form-group"><label>Indirizzo</label><input type="text" id="comm_address" value="${currentAddress}"></div>
+                            <div class="form-group"><label>Telefono</label><input type="text" id="comm_phone" value="${currentPhone}"></div>
+                            
+                            <!-- NUOVI CAMPI DATA E ORA -->
+                            <div class="form-group">
+                                <label>Data Intervento *</label>
+                                <input type="date" id="comm_date" value="${today}">
+                            </div>
+                            <div class="form-group">
+                                <label>Ora Intervento</label>
+                                <input type="time" id="comm_time" value="${defaultTime}">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Assegna a Operatore *</label>
+                                <select id="comm_operator">
+                                    ${users.map(u => `<option value="${u.username}">${u.username} (${u.role === 'admin' ? 'Admin' : 'Operatore'})</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Tipo Intervento</label>
+                                <select id="comm_type">
+                                    <option>Installazione</option>
+                                    <option>Riparazione</option>
+                                    <option>Manutenzione</option>
+                                    <option>Sopralluogo</option>
+                                </select>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>Tipo Intervento</label>
-                            <select id="comm_type">
-                                <option>Installazione</option>
-                                <option>Riparazione</option>
-                                <option>Manutenzione</option>
-                                <option>Sopralluogo</option>
-                            </select>
-                        </div>
+                        
                         <div class="form-group"><label>Note / Pagamento</label><textarea id="comm_notes" rows="3" placeholder="Es. Pagamento in contanti, dettagli extra..."></textarea></div>
 
                         <div class="modal-actions row">
@@ -2518,18 +2675,26 @@
             document.body.insertAdjacentHTML('beforeend', modalContent);
         },
 
-        saveCommessa: () => {
+                saveCommessa: () => {
             const client = Utils.id('comm_client').value;
             const address = Utils.id('comm_address').value;
             const phone = Utils.id('comm_phone').value;
             const operator = Utils.id('comm_operator').value;
             const type = Utils.id('comm_type').value;
             const notes = Utils.id('comm_notes').value;
+            
+            // RECUPERO NUOVI CAMPI
+            const date = Utils.id('comm_date').value;
+            const time = Utils.id('comm_time').value;
 
-            if(!client || !operator) {
-                UI.showToast('Cliente e Operatore sono obbligatori', 'error');
+            if(!client || !operator || !date) {
+                UI.showToast('Cliente, Operatore e Data sono obbligatori', 'error');
                 return;
             }
+
+            // Formatto la data in formato italiano (gg/mm/aaaa) per il campo dataIntervento
+            const dateParts = date.split('-');
+            const formattedDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
 
             const data = {
                 id: Utils.generateId(),
@@ -2540,8 +2705,8 @@
                     nome: client,
                     indirizzo: address,
                     tel: phone,
-                    date: Utils.today(),
-                    dataIntervento: Utils.today()
+                    date: date, // Data formato DB (yyyy-mm-dd)
+                    dataIntervento: formattedDate + (time ? ` ore ${time}` : '') // Data visualizzabile
                 },
                 intervention: {
                     tipo: type.toLowerCase(),
@@ -2555,7 +2720,7 @@
             };
 
             Store.save(data);
-            Store.addLog(`Commessa creata per ${operator} - Cliente: ${client}`);
+            Store.addLog(`Commessa creata per ${operator} - Cliente: ${client} - Data: ${formattedDate}`);
             UI.showToast('Commessa assegnata con successo!', 'success');
             
             Utils.id('createCommessaModal').remove();
@@ -2906,33 +3071,82 @@
             }
 
             items = items.filter(i => i.client.nome.toLowerCase().includes(filter));
+            
+            // Ordinamento per data discendente (più recenti prima)
+            items.sort((a, b) => {
+                const dateA = a.client.date ? new Date(a.client.date.split('/').reverse().join('-')) : 0;
+                const dateB = b.client.date ? new Date(b.client.date.split('/').reverse().join('-')) : 0;
+                return dateB - dateA;
+            });
 
             if (items.length === 0) { 
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">Nessun intervento trovato</td></tr>'; 
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:40px;">Nessun intervento trovato</td></tr>'; 
                 return; 
             } 
+
+            const isAdmin = Auth.currentUser && Auth.currentUser.role === 'admin';
             
             items.forEach(item => { 
                 const badge = item.category === 'riscaldamento' ? '<span class="badge badge-hot">Caldo</span>' : '<span class="badge badge-cold">Freddo</span>'; 
                 
+                // ESTRARRE DATA E ORA
+                const fullDateStr = item.client.dataIntervento || item.client.date || '-';
+                let displayDate = fullDateStr;
+                let displayTime = '-';
+
+                if (fullDateStr.includes(' ore ')) {
+                    const parts = fullDateStr.split(' ore ');
+                    displayDate = parts[0];
+                    displayTime = parts[1];
+                } else if (item.client.date) {
+                    const d = new Date(item.client.date);
+                    if (!isNaN(d)) {
+                        displayDate = d.toLocaleDateString('it-IT');
+                    }
+                }
+
                 let rowClass = '';
                 let actions = '';
 
                 // Gestione Visuale Commesse Assegnate
                 if (item.status === 'assegnato') {
                     rowClass = 'row-assigned';
-                    actions = `<button class="btn btn-sm btn-warning" onclick="App.openAssignmentDetails('${item.id}')"><i class="fas fa-eye"></i> Visualizza Commessa</button>`;
-                } else {
-                    rowClass = item.status === 'chiuso' ? 'row-closed' : 'row-suspended';
-                    actions = `
-                        <button class="btn btn-sm btn-primary" onclick="App.loadEdit('${item.id}')">Modifica</button>
-                        <button class="btn btn-sm btn-success" onclick="App.downloadPDF('${item.id}')">PDF</button>
-                        <button class="btn btn-sm btn-danger" onclick="App.deleteItem('${item.id}')">Elimina</button>
-                    `;
+                    actions = `<button class="btn btn-sm btn-warning" onclick="App.openAssignmentDetails('${item.id}')"><i class="fas fa-eye"></i> Commessa</button>`;
+                } 
+                // Gestione Interventi Chiusi
+                else if (item.status === 'chiuso') {
+                    rowClass = 'row-closed';
+                    // Per gli interventi chiusi, permettiamo SOLO il download del PDF
+                    actions = `<button class="btn btn-sm btn-success" onclick="App.downloadPDF('${item.id}')">PDF</button>`;
+                } 
+                // Gestione Interventi Sospesi
+                else if (item.status === 'sospeso') {
+                    rowClass = 'row-suspended';
+                    
+                    // Solo gli admin possono modificare/eliminare i sospesi
+                    if (isAdmin) {
+                        actions = `
+                            <button class="btn btn-sm btn-primary" onclick="App.loadEdit('${item.id}')">Modifica</button>
+                            <button class="btn btn-sm btn-success" onclick="App.downloadPDF('${item.id}')">PDF</button>
+                            <button class="btn btn-sm btn-danger" onclick="App.deleteItem('${item.id}')">Elimina</button>
+                        `;
+                    } else {
+                        actions = `<button class="btn btn-sm btn-success" onclick="App.downloadPDF('${item.id}')">PDF</button>`;
+                    }
+                } 
+                // Fallback
+                else {
+                    if (isAdmin) {
+                         actions = `
+                            <button class="btn btn-sm btn-primary" onclick="App.loadEdit('${item.id}')">Modifica</button>
+                            <button class="btn btn-sm btn-danger" onclick="App.deleteItem('${item.id}')">Elimina</button>
+                        `;
+                    }
                 }
 
                 tbody.innerHTML += `<tr class="${rowClass}">
-                    <td>${item.client.date}</td>
+                    <td>${displayDate}</td>
+                    <td><span class="badge badge-cold">${displayTime}</span></td>
                     <td><strong>${item.client.nome}</strong></td>
                     <td>${badge}</td>
                     <td>${item.intervention.tipo_label || '-'}</td>
